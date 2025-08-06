@@ -1,16 +1,40 @@
 #include <iostream>
+#include "src/BankAccount.h"
+#include "src/ThreadSafeQueue.h"
+#include<memory>
+#include <thread>
+
+#include "src/Transcation.h"
 
 // TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 int main() {
-    // TIP Press <shortcut actionId="RenameElement"/> when your caret is at the <b>lang</b> variable name to see how CLion can help you rename it.
-    auto lang = "C++";
-    std::cout << "Hello and welcome to " << lang << "!\n";
+    ThreadSafeQueue<Transaction> queue;
 
-    for (int i = 1; i <= 5; i++) {
-        // TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-        std::cout << "i = " << i << std::endl;
-    }
+    std::thread worker([&]() {
+        Transaction txn = queue.waitPop();
+        std::cout<<"Worker got txn : account "<<txn.accountId<<" ,amount "<<txn.amount<<"\n ";
+
+        bool success = (txn.type == TransactionType::Deposit ) || (txn.amount <= 50.00);
+
+        txn.resultPromise.set_value(success);
+    });
+
+
+    std::thread producer([&]() {
+        Transaction txn ;
+        txn.accountId = 10;
+        txn.amount = 1000.00;
+        txn.type = TransactionType::Deposit;
+
+        auto future = txn.resultPromise.get_future(); // what is this ;
+        queue.push(std::move(txn));
+
+        bool ok = future.get() ;
+        std::cout<<" producer : withdrawl of 1000 "<< (ok ? "succeed" : "failed") << "\n";
+    });
+
+    producer.join();
+    worker.join();
 
     return 0;
-    // TIP See CLion help at <a href="https://www.jetbrains.com/help/clion/">jetbrains.com/help/clion/</a>. Also, you can try interactive lessons for CLion by selecting 'Help | Learn IDE Features' from the main menu.
 }

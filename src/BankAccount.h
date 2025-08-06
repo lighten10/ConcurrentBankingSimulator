@@ -2,6 +2,7 @@
 // Created by Rahul  joshi on 05/08/25.
 //
 #pragma once
+#include <mutex>
 
 class BankAccount {
 public :
@@ -13,4 +14,5 @@ public :
 private:
     double balance_ ;
     //mutex
+    std::mutex  mtx_ ;
 };

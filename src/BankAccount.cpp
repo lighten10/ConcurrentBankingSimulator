@@ -4,23 +4,31 @@
 
 #include "BankAccount.h"
 
+
 BankAccount::BankAccount(double initialBalance): balance_(initialBalance) {}
 
 void BankAccount::deposit(double amount) {
-    balance_ += amount;
-    return ;
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        balance_ += amount;
+    }
 }
 
 bool BankAccount::withdraw(double amount) {
-    if (balance_ > amount) {
-        balance_ -= amount;
-        return true;
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        if (balance_ > amount) {
+            balance_ -= amount;
+            return true;
+        }
+        return false ;
     }
-    return false ;
 }
 
 double BankAccount::getBalance() const {
-    return balance_;
+
+        return balance_;
+
 }
 
 
