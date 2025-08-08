@@ -7,6 +7,13 @@
 
 BankAccount::BankAccount(double initialBalance): balance_(initialBalance) {}
 
+BankAccount::BankAccount(BankAccount&& other) noexcept {
+    std::lock_guard<std::mutex> lock(other.mtx_);
+    balance_ = other.balance_;
+    other.balance_ = 0.0;
+}
+
+
 void BankAccount::deposit(double amount) {
     {
         std::lock_guard<std::mutex> lock(mtx_);
